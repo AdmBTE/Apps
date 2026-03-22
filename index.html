@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Herramienta PDF — Baker Tilly Ecuador</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+<!-- xlsx generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- JSZip for docx save -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  /* ── Baker Tilly Ecuador · Verde corporativo #C9EC50 ── */
+  --paper:  #C9EC50;          /* fondo principal — verde lima BT     */
+  --cream:  #bde038;          /* superficies secundarias — tono más saturado */
+  --white:  #c2e845;          /* tarjetas / file-items               */
+  --border: #a8cc2a;          /* bordes — verde más oscuro           */
+  --muted:  #4a5c10;          /* texto secundario — verde muy oscuro */
+  --ink:    #1a2405;          /* texto principal — casi negro verde  */
+  --red:    #C8102E;          /* rojo corporativo BT (acento)        */
+  --red-dark: #a00d24;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100vh; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; }
+
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.15;
+}
+
+.wrap { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 40px 24px 80px; }
+
+/* HEADER */
+header { margin-bottom: 32px; }
+.header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 20px; }
+.brand-area { display: flex; flex-direction: column; gap: 6px; }
+.logo-block { position: relative; display: inline-flex; align-items: center; margin-bottom: 4px; }
+#logoImg { height: 44px; max-width: 260px; object-fit: contain; display: block; }
+.logo-fallback { height: 48px; align-items: center; font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 2px; color: var(--red); }
+.logo-change-btn { position: absolute; top: -6px; right: -26px; background: var(--cream); border: 1px solid var(--border); border-radius: 50%; width: 22px; height: 22px; font-size: 11px; cursor: pointer; color: var(--muted); display: flex; align-items: center; justify-content: center; transition: all .15s; opacity: 0; }
+.logo-block:hover .logo-change-btn { opacity: 1; }
+.logo-change-btn:hover { background: var(--red); color: #fff; border-color: var(--red); }
+.company-name { font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #000000; }
+.header-rule { height: 3px; background: linear-gradient(90deg, var(--ink) 0%, var(--muted) 60%, var(--red) 100%); border-radius: 2px; }
+.header-meta { text-align: right; padding-top: 8px; }
+.header-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); line-height: 1.8; }
+.tagline { font-size: 14px; color: var(--muted); margin-top: 4px; font-weight: 300; }
+
+/* TABS */
+.tabs { display: flex; margin-bottom: 28px; border-bottom: 2px solid var(--border); }
+.tab-btn { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: .15em; padding: 12px 28px; background: none; border: none; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s; display: flex; align-items: center; gap: 8px; }
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* SECTION LABELS */
+.section-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* DROPZONE */
+.dropzone { border: 2px dashed var(--border); border-radius: var(--radius); background: var(--cream); padding: 40px 24px; text-align: center; cursor: pointer; transition: all .2s; position: relative; overflow: hidden; }
+.dropzone:hover, .dropzone.over { border-color: var(--red); background: #b8d93a; }
+.dropzone.over::after { content: 'Suelta aquí'; position: absolute; inset: 0; background: rgba(200,16,46,.08); display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 3px; color: var(--red); }
+.drop-icon { font-size: 40px; margin-bottom: 14px; display: block; }
+.drop-title { font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.drop-sub { font-size: 13px; color: var(--muted); }
+.drop-sub strong { color: var(--red); cursor: pointer; font-weight: 600; }
+
+/* FILE LIST */
+.file-list { margin-top: 20px; display: flex; flex-direction: column; border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--white); }
+.file-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--white); transition: background .15s; cursor: grab; user-select: none; animation: slideIn .18s ease; }
+.file-item:last-child { border-bottom: none; }
+.file-item:hover { background: #d0f055; }
+.file-item.dragging { opacity: .4; }
+.file-item.drag-over { background: #b8d93a; border-top: 2px solid var(--red); }
+.file-handle { color: var(--muted); font-size: 14px; cursor: grab; flex-shrink: 0; width: 16px; text-align: center; }
+.file-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--cream); width: 22px; height: 22px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.file-icon { font-size: 20px; flex-shrink: 0; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.file-size { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+.file-pages { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); background: var(--cream); padding: 3px 8px; border-radius: 4px; flex-shrink: 0; }
+.file-remove { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; padding: 4px; border-radius: 4px; transition: all .15s; flex-shrink: 0; line-height: 1; }
+.file-remove:hover { color: var(--red); background: rgba(200,16,46,.15); }
+.drag-hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 10px; font-style: italic; }
+
+/* TOTAL BAR */
+.total-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--cream); border: 1px solid var(--border); border-radius: var(--radius); margin-top: 16px; font-size: 13px; }
+.total-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--muted); }
+
+/* INPUTS */
+input[type=text], input[type=number] { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--ink); background: var(--cream); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 10px 12px; outline: none; transition: border-color .15s; width: 100%; }
+input[type=text]:focus, input[type=number]:focus { border-color: var(--red); }
+.output-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.output-row input { flex: 1; width: auto; }
+.output-ext { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--muted); white-space: nowrap; font-weight: 500; }
+
+/* TOGGLE */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px; background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: border-color .15s; }
+.toggle-row:hover { border-color: var(--muted); }
+.toggle-info { flex: 1; }
+.toggle-title { font-size: 14px; font-weight: 600; display: block; margin-bottom: 3px; }
+.toggle-sub { font-size: 12px; color: var(--muted); display: block; }
+.toggle-wrap { flex-shrink: 0; position: relative; }
+.toggle-wrap input[type=checkbox] { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle-track { display: block; width: 44px; height: 24px; background: var(--border); border-radius: 12px; position: relative; transition: background .2s; cursor: pointer; }
+.toggle-wrap input:checked + .toggle-track { background: var(--red); }
+.toggle-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: var(--ink); border-radius: 50%; transition: transform .2s; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.toggle-wrap input:checked + .toggle-track .toggle-thumb { transform: translateX(20px); }
+
+/* ACTION BUTTON */
+.action-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 28px; padding: 18px; font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px; background: var(--red); color: #fff; border: none; border-radius: var(--radius); cursor: pointer; transition: all .2s; position: relative; overflow: hidden; }
+.action-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent); transform: translateX(-100%); transition: transform .5s; }
+.action-btn:hover::before { transform: translateX(100%); }
+.action-btn:hover { background: var(--red-dark); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(200,16,46,.3); }
+.action-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* PROGRESS */
+.progress-wrap { margin-top: 20px; display: none; }
+.progress-wrap.show { display: block; }
+.progress-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; }
+.progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--red); border-radius: 2px; transition: width .3s; width: 0%; }
+
+/* STATUS */
+.status { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius); font-size: 13px; display: none; align-items: center; gap: 10px; }
+.status.show { display: flex; }
+.status.success { background: #d6f562; border: 1px solid var(--border); color: var(--ink); font-weight: 500; }
+.status.error { background: #2a0f10; border: 1px solid #7f1d1d; color: #f87171; font-weight: 500; }
+
+/* SPLIT SPECIFIC */
+.split-file-info { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-top: 16px; display: none; align-items: center; gap: 14px; }
+.split-file-info.show { display: flex; }
+.split-fname { font-size: 14px; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.split-pages-badge { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: var(--red); color: #fff; padding: 4px 10px; border-radius: 4px; flex-shrink: 0; }
+
+.mode-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.mode-card { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all .15s; }
+.mode-card:hover { border-color: var(--muted); }
+.mode-card.active { border-color: var(--red); background: rgba(200,16,46,.06); }
+.mode-card input { display: none; }
+.mode-icon { font-size: 22px; margin-bottom: 8px; display: block; }
+.mode-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+.mode-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+/* Ranges */
+.range-builder { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.range-row { display: flex; align-items: center; gap: 8px; animation: slideIn .15s ease; }
+.range-row input[type=number] { width: 80px; flex-shrink: 0; }
+.range-sep { color: var(--muted); font-size: 13px; flex-shrink: 0; }
+.range-name { flex: 1; }
+.range-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; border-radius: 4px; transition: all .15s; flex-shrink: 0; }
+.range-del:hover { color: var(--red); background: rgba(200,16,46,.15); }
+.add-range-btn { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; padding: 8px 14px; border-radius: var(--radius); border: 1.5px dashed var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all .15s; width: 100%; }
+.add-range-btn:hover { border-color: var(--red); color: var(--red); }
+
+/* Pages grid */
+.pages-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.pages-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.page-chip { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; padding: 5px 10px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--white); color: var(--muted); cursor: pointer; transition: all .15s; user-select: none; }
+.page-chip:hover { border-color: var(--muted); color: var(--ink); }
+.page-chip.selected { background: var(--red); border-color: var(--red); color: #fff; }
+.select-all-btn { font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all .15s; }
+.select-all-btn:hover { border-color: var(--muted); color: var(--ink); }
+
+/* Footer */
+footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+/* IMAGE GRID */
+.img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 20px; }
+.img-card { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; aspect-ratio: 3/4; animation: slideIn .2s ease; transition: border-color .15s; }
+.img-card:hover { border-color: var(--muted); }
+.img-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.img-card-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.7) 0%, transparent 50%); opacity: 0; transition: opacity .2s; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; }
+.img-card:hover .img-card-overlay { opacity: 1; }
+.img-card-name { font-size: 10px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.img-card-size { font-size: 9px; color: rgba(255,255,255,.6); font-family: 'JetBrains Mono', monospace; }
+.img-card-del { position: absolute; top: 6px; right: 6px; background: rgba(200,16,46,.85); border: none; border-radius: 50%; width: 22px; height: 22px; color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s; line-height: 1; }
+.img-card:hover .img-card-del { opacity: 1; }
+.img-card-handle { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.5); border-radius: 4px; width: 22px; height: 22px; color: rgba(255,255,255,.7); font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: grab; opacity: 0; transition: opacity .15s; }
+.img-card:hover .img-card-handle { opacity: 1; }
+.img-card.img-dragging { opacity: .35; }
+.img-card.img-drag-over { border-color: var(--red); box-shadow: 0 0 0 2px rgba(200,16,46,.3); }
+.img-count-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--cream); border: 1px solid var(--border); border-radius: var(--radius); margin-top: 12px; font-size: 13px; }
+
+/* Page size selector */
+.size-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.size-chip { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; padding: 6px 12px; border-radius: 4px; border: 1.5px solid var(--border); background: var(--white); color: var(--muted); cursor: pointer; transition: all .15s; user-select: none; }
+.size-chip:hover { border-color: var(--muted); color: var(--ink); }
+.size-chip.active { background: var(--red); border-color: var(--red); color: #fff; }
+
+@keyframes slideIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinning { animation: spin .8s linear infinite; display: inline-block; }
+
+/* BURST NAME LIST */
+.burst-name-list { margin-top: 10px; border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; max-height: 220px; overflow-y: auto; background: var(--white); }
+.burst-name-item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.burst-name-item:last-child { border-bottom: none; }
+.burst-name-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); background: var(--cream); width: 28px; height: 20px; border-radius: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.burst-name-val { flex: 1; font-family: 'JetBrains Mono', monospace; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.burst-name-ext { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+.burst-name-item.warn { background: rgba(200,16,46,.06); }
+.burst-name-item.warn .burst-name-val { color: var(--muted); font-style: italic; }
+
+/* CONVERT TAB */
+.fmt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 4px; }
+.fmt-card { background: var(--white); border: 2px solid var(--border); border-radius: var(--radius); padding: 18px 12px; cursor: pointer; transition: all .18s; text-align: center; user-select: none; }
+.fmt-card:hover { border-color: var(--muted); transform: translateY(-1px); }
+.fmt-card.active { border-color: var(--red); background: rgba(200,16,46,.06); }
+.fmt-card input { display: none; }
+.fmt-icon { font-size: 30px; margin-bottom: 8px; display: block; }
+.fmt-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+.fmt-ext { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+.fmt-desc { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+/* Convert preview */
+.conv-preview { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 16px; display: none; }
+.conv-preview.show { display: block; }
+.conv-preview-title { font-size: 12px; font-weight: 700; color: var(--muted); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 10px; }
+.conv-page-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; }
+.conv-page-thumb { background: #fff; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; aspect-ratio: 3/4; position: relative; }
+.conv-page-thumb canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+.conv-page-num { position: absolute; bottom: 3px; right: 5px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); }
+
+/* Image quality selector */
+.quality-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.quality-row label { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+.quality-row input[type=range] { flex: 1; accent-color: var(--red); }
+.quality-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink); font-weight: 600; min-width: 34px; text-align: right; }
+
+/* COMPRESS TAB */
+.compress-info-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius); margin-top: 16px; font-size: 13px; }
+.compress-size-block { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.compress-size-label { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+.compress-size-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; color: var(--ink); }
+.compress-size-val.highlight { color: var(--red); }
+.compress-arrow { font-size: 22px; color: var(--muted); }
+.compress-saving { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); text-align: center; display: none; margin-top: 8px; }
+.compress-saving.show { display: block; }
+.compress-saving strong { color: var(--ink); }
+.level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+.level-card { background: var(--white); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px 10px; cursor: pointer; transition: all .18s; text-align: center; user-select: none; }
+.level-card:hover { border-color: var(--muted); transform: translateY(-1px); }
+.level-card.active { border-color: var(--red); background: rgba(200,16,46,.06); }
+.level-card input { display: none; }
+.level-icon { font-size: 26px; margin-bottom: 6px; display: block; }
+.level-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+.level-desc { font-size: 10px; color: var(--muted); line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-top">
+      <div class="brand-area">
+        <div class="logo-block">
+          <img id="logoImg"
+            src="data:image/png;base64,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"
+            alt="Baker Tilly Ecuador"
+            >
+          <div id="logoFallback" class="logo-fallback" style="display:none">Baker Tilly</div>
+          <button class="logo-change-btn" onclick="document.getElementById('logoInput').click()" title="Cambiar logo">✎</button>
+          <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="changeLogo(event)">
+        </div>
+        <div class="company-name">Ecuador</div>
+        <p class="tagline">Herramienta para gestión de archivos PDF</p>
+      </div>
+      <div class="header-meta">
+        <div class="header-tag">100% local<br>sin servidores<br>sin límites</div>
+      </div>
+    </div>
+    <div class="header-rule"></div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('merge',this)">⊕ Unir PDFs</button>
+    <button class="tab-btn" onclick="switchTab('split',this)">✂ Dividir PDF</button>
+    <button class="tab-btn" onclick="switchTab('img',this)">🖼 Imágenes a PDF</button>
+    <button class="tab-btn" onclick="switchTab('burst',this)">📂 Separar páginas</button>
+    <button class="tab-btn" onclick="switchTab('convert',this)">🔄 Convertir PDF</button>
+    <button class="tab-btn" onclick="switchTab('compress',this)">⚡ Comprimir PDF</button>
+  </div>
+
+  <!-- ══ TAB UNIR ══ -->
+  <div class="tab-panel active" id="tab-merge">
+    <div class="section-label">01 — Archivos</div>
+
+    <div class="dropzone" id="mergeDropzone">
+      <span class="drop-icon">📄</span>
+      <div class="drop-title">Arrastra tus PDFs aquí</div>
+      <div class="drop-sub">o <strong onclick="document.getElementById('mergeFileInput').click()">selecciona archivos</strong> desde tu equipo</div>
+      <input type="file" id="mergeFileInput" multiple accept=".pdf,application/pdf">
+    </div>
+
+    <div id="mergeFileList" class="file-list" style="display:none"></div>
+    <p class="drag-hint" id="mergeDragHint" style="display:none">↕ Arrastra para reordenar</p>
+    <div class="total-bar" id="mergeTotalBar" style="display:none">
+      <span>Total de páginas</span>
+      <span class="total-val" id="mergeTotalPages">—</span>
+    </div>
+
+    <div class="section-label" style="margin-top:28px">02 — Opciones</div>
+    <label class="toggle-row" for="removeBlank">
+      <div class="toggle-info">
+        <span class="toggle-title">Eliminar páginas en blanco</span>
+        <span class="toggle-sub">Detecta y omite páginas vacías en el resultado final</span>
+      </div>
+      <div class="toggle-wrap">
+        <input type="checkbox" id="removeBlank" checked>
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </div>
+    </label>
+
+    <div class="section-label" style="margin-top:24px">03 — Nombre del archivo</div>
+    <div class="output-row">
+      <input type="text" id="mergeOutputName" value="documento_combinado" placeholder="nombre_del_archivo">
+      <span class="output-ext">.pdf</span>
+    </div>
+
+    <button class="action-btn" id="mergeBtn" disabled onclick="mergePDFs()">
+      <span id="mergeBtnIcon">⬇</span>
+      <span id="mergeBtnText">UNIR Y DESCARGAR</span>
+    </button>
+    <div class="progress-wrap" id="mergeProgress">
+      <div class="progress-label" id="mergeProgressLabel">Procesando...</div>
+      <div class="progress-bar"><div class="progress-fill" id="mergeProgressFill"></div></div>
+    </div>
+    <div class="status" id="mergeStatus"></div>
+  </div>
+
+  <!-- ══ TAB DIVIDIR ══ -->
+  <div class="tab-panel" id="tab-split">
+    <div class="section-label">01 — Archivo a dividir</div>
+
+    <div class="dropzone" id="splitDropzone">
+      <span class="drop-icon">✂️</span>
+      <div class="drop-title">Arrastra un PDF aquí</div>
+      <div class="drop-sub">o <strong onclick="document.getElementById('splitFileInput').click()">selecciona el archivo</strong> desde tu equipo</div>
+      <input type="file" id="splitFileInput" accept=".pdf,application/pdf">
+    </div>
+
+    <div class="split-file-info" id="splitFileInfo">
+      <span class="file-icon">📄</span>
+      <span class="split-fname" id="splitFileName">—</span>
+      <span class="split-pages-badge" id="splitPagesBadge">—</span>
+      <button class="file-remove" onclick="clearSplitFile()">✕</button>
+    </div>
+
+    <div id="splitOptions" style="display:none">
+      <div class="section-label" style="margin-top:28px">02 — Modo de división</div>
+
+      <div class="mode-selector">
+        <label class="mode-card active" onclick="setMode('ranges')">
+          <input type="radio" name="splitMode" value="ranges" checked>
+          <span class="mode-icon">📑</span>
+          <div class="mode-title">Por rangos de páginas</div>
+          <div class="mode-desc">Define rangos. Cada rango genera un PDF separado.</div>
+        </label>
+        <label class="mode-card" onclick="setMode('pages')">
+          <input type="radio" name="splitMode" value="pages">
+          <span class="mode-icon">🔖</span>
+          <div class="mode-title">Páginas individuales</div>
+          <div class="mode-desc">Selecciona páginas específicas y extráelas en un solo PDF.</div>
+        </label>
+      </div>
+
+      <!-- Ranges UI -->
+      <div id="rangesUI">
+        <div class="section-label">03 — Definir rangos</div>
+        <div class="range-builder" id="rangeBuilder"></div>
+        <button class="add-range-btn" onclick="addRange()">+ Agregar rango</button>
+      </div>
+
+      <!-- Pages UI -->
+      <div id="pagesUI" style="display:none">
+        <div class="section-label">
+          03 — Seleccionar páginas
+          <button class="select-all-btn" onclick="toggleSelectAll()">Seleccionar todas</button>
+        </div>
+        <div class="pages-grid" id="pagesGrid"></div>
+        <div class="section-label" style="margin-top:20px">Nombre del archivo</div>
+        <div class="output-row">
+          <input type="text" id="pagesOutputName" value="paginas_extraidas" placeholder="nombre_del_archivo">
+          <span class="output-ext">.pdf</span>
+        </div>
+      </div>
+
+      <button class="action-btn" id="splitBtn" onclick="splitPDF()">
+        <span id="splitBtnIcon">✂</span>
+        <span id="splitBtnText">DIVIDIR Y DESCARGAR</span>
+      </button>
+      <div class="progress-wrap" id="splitProgress">
+        <div class="progress-label" id="splitProgressLabel">Procesando...</div>
+        <div class="progress-bar"><div class="progress-fill" id="splitProgressFill"></div></div>
+      </div>
+      <div class="status" id="splitStatus"></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB IMÁGENES A PDF ══ -->
+  <div class="tab-panel" id="tab-img">
+    <div class="section-label">01 — Imágenes</div>
+
+    <div class="dropzone" id="imgDropzone">
+      <span class="drop-icon">🖼️</span>
+      <div class="drop-title">Arrastra tus imágenes aquí</div>
+      <div class="drop-sub">JPG, PNG, WEBP, GIF · o <strong onclick="document.getElementById('imgFileInput').click()">selecciona archivos</strong></div>
+      <input type="file" id="imgFileInput" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/*">
+    </div>
+
+    <div id="imgGrid" class="img-grid"></div>
+
+    <div class="img-count-bar" id="imgCountBar" style="display:none">
+      <span id="imgCountLabel">—</span>
+      <span style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace">↕ Arrastra para reordenar</span>
+    </div>
+
+    <div id="imgOptions" style="display:none">
+      <div class="section-label" style="margin-top:24px">02 — Tamaño de página</div>
+      <div class="size-selector">
+        <div class="size-chip active" data-size="fit"    onclick="setSize(this)">Ajustar imagen</div>
+        <div class="size-chip"        data-size="A4"     onclick="setSize(this)">A4</div>
+        <div class="size-chip"        data-size="Letter" onclick="setSize(this)">Carta</div>
+        <div class="size-chip"        data-size="A3"     onclick="setSize(this)">A3</div>
+        <div class="size-chip"        data-size="square" onclick="setSize(this)">Cuadrado</div>
+      </div>
+
+      <div class="section-label" style="margin-top:24px">03 — Nombre del archivo</div>
+      <div class="output-row">
+        <input type="text" id="imgOutputName" value="imagenes_a_pdf" placeholder="nombre_del_archivo">
+        <span class="output-ext">.pdf</span>
+      </div>
+
+      <button class="action-btn" id="imgBtn" onclick="imagesToPDF()">
+        <span id="imgBtnIcon">⬇</span>
+        <span id="imgBtnText">CONVERTIR Y DESCARGAR</span>
+      </button>
+      <div class="progress-wrap" id="imgProgress">
+        <div class="progress-label" id="imgProgressLabel">Procesando...</div>
+        <div class="progress-bar"><div class="progress-fill" id="imgProgressFill"></div></div>
+      </div>
+      <div class="status" id="imgStatus"></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB SEPARAR PÁGINAS ══ -->
+  <div class="tab-panel" id="tab-burst">
+    <div class="section-label">01 — Archivo a separar</div>
+
+    <div class="dropzone" id="burstDropzone">
+      <span class="drop-icon">📂</span>
+      <div class="drop-title">Arrastra un PDF aquí</div>
+      <div class="drop-sub">o <strong onclick="document.getElementById('burstFileInput').click()">selecciona el archivo</strong> desde tu equipo</div>
+      <input type="file" id="burstFileInput" accept=".pdf,application/pdf">
+    </div>
+
+    <div class="split-file-info" id="burstFileInfo">
+      <span class="file-icon">📄</span>
+      <span class="split-fname" id="burstFileName">—</span>
+      <span class="split-pages-badge" id="burstPagesBadge">—</span>
+      <button class="file-remove" onclick="clearBurstFile()">✕</button>
+    </div>
+
+    <div id="burstOptions" style="display:none">
+
+      <div class="section-label" style="margin-top:28px">02 — Modo de nombres</div>
+      <div class="mode-selector">
+        <label class="mode-card active" onclick="setBurstMode('prefix')">
+          <input type="radio" name="burstMode" value="prefix" checked>
+          <span class="mode-icon">🔢</span>
+          <div class="mode-title">Prefijo automático</div>
+          <div class="mode-desc">Nombra los archivos con un prefijo y número correlativo.</div>
+        </label>
+        <label class="mode-card" onclick="setBurstMode('txt')">
+          <input type="radio" name="burstMode" value="txt">
+          <span class="mode-icon">📋</span>
+          <div class="mode-title">Lista desde .txt</div>
+          <div class="mode-desc">Carga un archivo .txt con un nombre por línea.</div>
+        </label>
+      </div>
+
+      <!-- Modo prefijo -->
+      <div id="burstPrefixUI">
+        <div class="section-label">03 — Prefijo de nombres</div>
+        <div class="output-row">
+          <input type="text" id="burstPrefix" value="pagina" placeholder="prefijo_nombre">
+          <span class="output-ext">_01.pdf, _02.pdf …</span>
+        </div>
+      </div>
+
+      <!-- Modo TXT -->
+      <div id="burstTxtUI" style="display:none">
+        <div class="section-label">03 — Archivo de nombres (.txt)</div>
+        <div class="dropzone" id="burstTxtDropzone" style="padding:24px 20px">
+          <span class="drop-icon" style="font-size:28px;margin-bottom:8px">📋</span>
+          <div class="drop-title" style="font-size:14px">Arrastra un archivo .txt aquí</div>
+          <div class="drop-sub">Un nombre por línea · o <strong onclick="document.getElementById('burstTxtInput').click()">selecciona el archivo</strong></div>
+          <input type="file" id="burstTxtInput" accept=".txt,text/plain">
+        </div>
+        <div id="burstTxtLoaded" style="display:none;margin-top:12px">
+          <div class="total-bar" style="margin-top:0">
+            <span id="burstTxtFileName" style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace">—</span>
+            <button class="file-remove" onclick="clearBurstTxt()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 4px;border-radius:4px">✕</button>
+          </div>
+          <div id="burstNameList" class="burst-name-list"></div>
+          <div id="burstTxtWarning" class="status" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:20px">04 — Resumen</div>
+      <div class="total-bar" id="burstPreviewBar">
+        <span>Se generarán</span>
+        <span class="total-val" id="burstPreviewCount">—</span>
+      </div>
+
+      <button class="action-btn" id="burstBtn" onclick="burstPDF()">
+        <span id="burstBtnIcon">📂</span>
+        <span id="burstBtnText">SEPARAR Y DESCARGAR TODO</span>
+      </button>
+      <div class="progress-wrap" id="burstProgress">
+        <div class="progress-label" id="burstProgressLabel">Procesando...</div>
+        <div class="progress-bar"><div class="progress-fill" id="burstProgressFill"></div></div>
+      </div>
+      <div class="status" id="burstStatus"></div>
+
+      <div id="burstNote" style="margin-top:14px;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;line-height:1.6;display:none">
+        ⚠️ Tu navegador descargará cada PDF de forma secuencial. Si bloquea múltiples descargas, permite las descargas desde esta página.
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══ TAB CONVERTIR PDF ══ -->
+  <div class="tab-panel" id="tab-convert">
+    <div class="section-label">01 — Archivo PDF</div>
+
+    <div class="dropzone" id="convDropzone">
+      <span class="drop-icon">🔄</span>
+      <div class="drop-title">Arrastra un PDF aquí</div>
+      <div class="drop-sub">o <strong onclick="document.getElementById('convFileInput').click()">selecciona el archivo</strong> desde tu equipo</div>
+      <input type="file" id="convFileInput" accept=".pdf,application/pdf">
+    </div>
+
+    <div class="split-file-info" id="convFileInfo">
+      <span class="file-icon">📄</span>
+      <span class="split-fname" id="convFileName">—</span>
+      <span class="split-pages-badge" id="convPagesBadge">—</span>
+      <button class="file-remove" onclick="clearConvFile()">✕</button>
+    </div>
+
+    <div id="convOptions" style="display:none">
+      <div class="section-label" style="margin-top:28px">02 — Formato de salida</div>
+      <div class="fmt-grid">
+        <label class="fmt-card active" onclick="setConvFmt('word',this)">
+          <input type="radio" name="convFmt" value="word" checked>
+          <span class="fmt-icon">📝</span>
+          <div class="fmt-title">Word</div>
+          <div class="fmt-ext">.docx</div>
+          <div class="fmt-desc">Texto y tablas editables</div>
+        </label>
+        <label class="fmt-card" onclick="setConvFmt('excel',this)">
+          <input type="radio" name="convFmt" value="excel">
+          <span class="fmt-icon">📊</span>
+          <div class="fmt-title">Excel</div>
+          <div class="fmt-ext">.xlsx</div>
+          <div class="fmt-desc">Tablas y datos en celdas</div>
+        </label>
+        <label class="fmt-card" onclick="setConvFmt('image',this)">
+          <input type="radio" name="convFmt" value="image">
+          <span class="fmt-icon">🖼️</span>
+          <div class="fmt-title">Imagen</div>
+          <div class="fmt-ext">.png / .jpg</div>
+          <div class="fmt-desc">Cada página como imagen</div>
+        </label>
+      </div>
+
+      <!-- Opciones Word -->
+      <div id="convWordOpts" style="margin-top:16px">
+        <div class="section-label">Opciones Word</div>
+        <label class="toggle-row" for="convWordTables" style="margin-bottom:10px">
+          <div class="toggle-info">
+            <span class="toggle-title">Detectar tablas</span>
+            <span class="toggle-sub">Intenta convertir bloques de datos a tablas Word</span>
+          </div>
+          <div class="toggle-wrap">
+            <input type="checkbox" id="convWordTables" checked>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Opciones Excel -->
+      <div id="convExcelOpts" style="display:none;margin-top:16px">
+        <div class="section-label">Opciones Excel</div>
+        <label class="toggle-row" for="convExcelHeaders">
+          <div class="toggle-info">
+            <span class="toggle-title">Primera fila como encabezado</span>
+            <span class="toggle-sub">Aplica formato de encabezado a la primera fila de cada tabla</span>
+          </div>
+          <div class="toggle-wrap">
+            <input type="checkbox" id="convExcelHeaders" checked>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Opciones Imagen -->
+      <div id="convImageOpts" style="display:none;margin-top:16px">
+        <div class="section-label">Opciones de imagen</div>
+        <div class="mode-selector" style="margin-bottom:12px">
+          <label class="mode-card active" onclick="setImgOutFmt('png',this)">
+            <input type="radio" name="imgOutFmt" value="png" checked>
+            <span class="mode-icon">🟦</span>
+            <div class="mode-title">PNG</div>
+            <div class="mode-desc">Sin pérdida, ideal para texto</div>
+          </label>
+          <label class="mode-card" onclick="setImgOutFmt('jpg',this)">
+            <input type="radio" name="imgOutFmt" value="jpg">
+            <span class="mode-icon">🟧</span>
+            <div class="mode-title">JPG</div>
+            <div class="mode-desc">Menor tamaño de archivo</div>
+          </label>
+        </div>
+        <div class="section-label" style="margin-bottom:4px">Resolución (DPI)</div>
+        <div class="quality-row">
+          <label>72</label>
+          <input type="range" id="convDPI" min="72" max="300" step="36" value="150" oninput="document.getElementById('convDPIval').textContent=this.value+' dpi'">
+          <label>300</label>
+          <span class="quality-val" id="convDPIval">150 dpi</span>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:24px">03 — Nombre del archivo</div>
+      <div class="output-row">
+        <input type="text" id="convOutputName" value="documento_convertido" placeholder="nombre_del_archivo">
+        <span class="output-ext" id="convOutputExt">.docx</span>
+      </div>
+
+      <button class="action-btn" id="convBtn" onclick="convertPDF()">
+        <span id="convBtnIcon">🔄</span>
+        <span id="convBtnText">CONVERTIR Y DESCARGAR</span>
+      </button>
+      <div class="progress-wrap" id="convProgress">
+        <div class="progress-label" id="convProgressLabel">Procesando...</div>
+        <div class="progress-bar"><div class="progress-fill" id="convProgressFill"></div></div>
+      </div>
+      <div class="status" id="convStatus"></div>
+
+      <div style="margin-top:14px;padding:12px 14px;background:var(--cream);border:1px solid var(--border);border-radius:var(--radius);font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;line-height:1.7">
+        ℹ️ Conversión 100% local. La calidad depende del PDF original. PDFs escaneados (imágenes) no producen texto editable en Word/Excel — usa el formato Imagen en ese caso.
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══ TAB COMPRIMIR PDF ══ -->
+  <div class="tab-panel" id="tab-compress">
+    <div class="section-label">01 — Archivo PDF</div>
+
+    <div class="dropzone" id="compDropzone">
+      <span class="drop-icon">⚡</span>
+      <div class="drop-title">Arrastra un PDF aquí</div>
+      <div class="drop-sub">o <strong onclick="document.getElementById('compFileInput').click()">selecciona el archivo</strong> desde tu equipo</div>
+      <input type="file" id="compFileInput" accept=".pdf,application/pdf">
+    </div>
+
+    <div class="split-file-info" id="compFileInfo">
+      <span class="file-icon">📄</span>
+      <span class="split-fname" id="compFileName">—</span>
+      <span class="split-pages-badge" id="compPagesBadge">—</span>
+      <button class="file-remove" onclick="clearCompFile()">✕</button>
+    </div>
+
+    <div id="compOptions" style="display:none">
+
+      <div class="section-label" style="margin-top:28px">02 — Nivel de compresión</div>
+      <div class="level-grid">
+        <label class="level-card" onclick="setCompLevel('low',this)">
+          <input type="radio" name="compLevel" value="low">
+          <span class="level-icon">🟢</span>
+          <div class="level-title">Baja</div>
+          <div class="level-desc">Máxima calidad, menor reducción</div>
+        </label>
+        <label class="level-card active" onclick="setCompLevel('medium',this)">
+          <input type="radio" name="compLevel" value="medium" checked>
+          <span class="level-icon">🟡</span>
+          <div class="level-title">Media</div>
+          <div class="level-desc">Balance calidad / tamaño</div>
+        </label>
+        <label class="level-card" onclick="setCompLevel('high',this)">
+          <input type="radio" name="compLevel" value="high">
+          <span class="level-icon">🔴</span>
+          <div class="level-title">Alta</div>
+          <div class="level-desc">Menor tamaño, calidad reducida</div>
+        </label>
+      </div>
+
+      <div class="section-label" style="margin-top:20px">Opciones adicionales</div>
+      <label class="toggle-row" for="compRemoveMeta" style="margin-bottom:10px">
+        <div class="toggle-info">
+          <span class="toggle-title">Eliminar metadatos</span>
+          <span class="toggle-sub">Quita autor, título, palabras clave y propiedades del documento</span>
+        </div>
+        <div class="toggle-wrap">
+          <input type="checkbox" id="compRemoveMeta" checked>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        </div>
+      </label>
+      <label class="toggle-row" for="compRemoveAnnot">
+        <div class="toggle-info">
+          <span class="toggle-title">Eliminar anotaciones</span>
+          <span class="toggle-sub">Quita comentarios y marcas del PDF</span>
+        </div>
+        <div class="toggle-wrap">
+          <input type="checkbox" id="compRemoveAnnot">
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        </div>
+      </label>
+
+      <div class="section-label" style="margin-top:24px">03 — Nombre del archivo</div>
+      <div class="output-row">
+        <input type="text" id="compOutputName" value="documento_comprimido" placeholder="nombre_del_archivo">
+        <span class="output-ext">.pdf</span>
+      </div>
+
+      <button class="action-btn" id="compBtn" onclick="compressPDF()">
+        <span id="compBtnIcon">⚡</span>
+        <span id="compBtnText">COMPRIMIR Y DESCARGAR</span>
+      </button>
+      <div class="progress-wrap" id="compProgress">
+        <div class="progress-label" id="compProgressLabel">Procesando...</div>
+        <div class="progress-bar"><div class="progress-fill" id="compProgressFill"></div></div>
+      </div>
+      <div class="status" id="compStatus"></div>
+
+      <div id="compSavingBar" class="compress-saving">
+        Tamaño original: <strong id="compOrigSize">—</strong> → Comprimido: <strong id="compNewSize">—</strong> · Ahorro: <strong id="compSaving">—</strong>
+      </div>
+
+      <div style="margin-top:14px;padding:12px 14px;background:var(--cream);border:1px solid var(--border);border-radius:var(--radius);font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;line-height:1.7">
+        ℹ️ La compresión trabaja eliminando datos redundantes, metadatos y recomprimiendo imágenes embebidas. PDFs que ya están muy comprimidos pueden no reducirse significativamente.
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Baker Tilly Ecuador · Procesamiento local — ningún dato sale de tu navegador</span>
+    <a href="https://bakertilly.ec" target="_blank" style="color:var(--red);text-decoration:none;font-weight:500">bakertilly.ec</a>
+  </footer>
+</div>
+
+<script>
+// ── SHARED ──────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function changeLogo(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => { document.getElementById('logoImg').src = ev.target.result; document.getElementById('logoImg').style.display='block'; document.getElementById('logoFallback').style.display='none'; };
+  r.readAsDataURL(f);
+}
+
+function fmt(b) { return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB'; }
+
+function setStatus(id, type, msg) {
+  const el = document.getElementById(id);
+  el.className = 'status';
+  if (!type) return;
+  el.classList.add('show', type);
+  el.textContent = msg;
+}
+
+async function isBlank(pdfDoc, idx) {
+  try {
+    const d = await PDFLib.PDFDocument.create();
+    const [p] = await d.copyPages(pdfDoc, [idx]);
+    d.addPage(p);
+    const bytes = await d.save();
+    const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+    const page = await pdf.getPage(1);
+    const vp = page.getViewport({ scale: 0.5 });
+    const c = document.createElement('canvas');
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    const ctx = c.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let nw = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i]<240||data[i+1]<240||data[i+2]<240) nw++;
+    return nw/(c.width*c.height) < 0.001;
+  } catch { return false; }
+}
+
+function download(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// ── MERGE ────────────────────────────────────
+let mFiles = [], mCounts = {}, dragSrc = null;
+const mDZ = document.getElementById('mergeDropzone');
+const mFI = document.getElementById('mergeFileInput');
+
+mDZ.addEventListener('dragover', e => { e.preventDefault(); mDZ.classList.add('over'); });
+mDZ.addEventListener('dragleave', () => mDZ.classList.remove('over'));
+mDZ.addEventListener('drop', e => { e.preventDefault(); mDZ.classList.remove('over'); addMergeFiles([...e.dataTransfer.files]); });
+mDZ.addEventListener('click', e => { if (e.target.tagName !== 'STRONG') mFI.click(); });
+mFI.addEventListener('change', () => { addMergeFiles([...mFI.files]); mFI.value=''; });
+
+async function addMergeFiles(files) {
+  for (const f of files.filter(f => f.name.toLowerCase().endsWith('.pdf'))) {
+    if (mFiles.find(x => x.name===f.name && x.size===f.size)) continue;
+    mFiles.push(f);
+    try { const b = await f.arrayBuffer(); const p = await PDFLib.PDFDocument.load(b,{ignoreEncryption:true}); mCounts[f.name+f.size] = p.getPageCount(); }
+    catch { mCounts[f.name+f.size] = '?'; }
+  }
+  renderMerge();
+}
+
+function renderMerge() {
+  const list = document.getElementById('mergeFileList');
+  const bar  = document.getElementById('mergeTotalBar');
+  const hint = document.getElementById('mergeDragHint');
+  const btn  = document.getElementById('mergeBtn');
+  if (!mFiles.length) { list.style.display='none'; bar.style.display='none'; hint.style.display='none'; btn.disabled=true; return; }
+  list.style.display='flex'; bar.style.display='flex'; hint.style.display='block'; btn.disabled = mFiles.length<2;
+  let total = 0;
+  list.innerHTML = mFiles.map((f,i) => {
+    const pg = mCounts[f.name+f.size]??'…';
+    if (typeof pg==='number') total+=pg;
+    return `<div class="file-item" draggable="true" ondragstart="dStart(event,${i})" ondragover="dOver(event,${i})" ondrop="dDrop(event,${i})" ondragend="dEnd()">
+      <span class="file-handle">⠿</span><span class="file-num">${i+1}</span><span class="file-icon">📄</span>
+      <div class="file-info"><div class="file-name">${f.name}</div><div class="file-size">${fmt(f.size)}</div></div>
+      <span class="file-pages">${pg} pág.</span>
+      <button class="file-remove" onclick="removeMFile(${i})">✕</button>
+    </div>`;
+  }).join('');
+  document.getElementById('mergeTotalPages').textContent = `${total>0?total+' páginas':'— páginas'} · ${mFiles.length} archivo${mFiles.length!==1?'s':''}`;
+}
+
+function removeMFile(i) { mFiles.splice(i,1); renderMerge(); setStatus('mergeStatus','',''); }
+function dStart(e,i) { dragSrc=i; e.currentTarget.classList.add('dragging'); }
+function dOver(e,i) { e.preventDefault(); document.querySelectorAll('#mergeFileList .file-item').forEach(el=>el.classList.remove('drag-over')); if(i!==dragSrc) e.currentTarget.classList.add('drag-over'); }
+function dDrop(e,i) { e.preventDefault(); if(dragSrc===null||dragSrc===i)return; const m=mFiles.splice(dragSrc,1)[0]; mFiles.splice(i,0,m); renderMerge(); }
+function dEnd() { document.querySelectorAll('#mergeFileList .file-item').forEach(el=>el.classList.remove('dragging','drag-over')); dragSrc=null; }
+
+async function mergePDFs() {
+  if (mFiles.length<2) return;
+  const [btn,icon,text,prog,fill,lbl] = ['mergeBtn','mergeBtnIcon','mergeBtnText','mergeProgress','mergeProgressFill','mergeProgressLabel'].map(id=>document.getElementById(id));
+  const doBlank = document.getElementById('removeBlank').checked;
+  btn.disabled=true; icon.className='spinning'; icon.textContent='◌'; text.textContent='PROCESANDO...';
+  prog.classList.add('show'); setStatus('mergeStatus','','');
+  let added=0, skipped=0;
+  try {
+    const merged = await PDFLib.PDFDocument.create();
+    for (let i=0;i<mFiles.length;i++) {
+      fill.style.width = Math.round(i/mFiles.length*85)+'%';
+      lbl.textContent = `Procesando ${i+1}/${mFiles.length}: ${mFiles[i].name}`;
+      const pdf = await PDFLib.PDFDocument.load(await mFiles[i].arrayBuffer(),{ignoreEncryption:true});
+      for (let pi=0;pi<pdf.getPageCount();pi++) {
+        if (doBlank) { lbl.textContent=`Analizando ${mFiles[i].name} — pág. ${pi+1}/${pdf.getPageCount()}`; if(await isBlank(pdf,pi)){skipped++;continue;} }
+        const [p] = await merged.copyPages(pdf,[pi]); merged.addPage(p); added++;
+      }
+    }
+    fill.style.width='95%'; lbl.textContent='Generando archivo final...';
+    const name = (document.getElementById('mergeOutputName').value.trim()||'documento_combinado').replace(/\.pdf$/i,'');
+    download(await merged.save(), name+'.pdf');
+    fill.style.width='100%';
+    let msg = `✅ PDF generado con ${added} páginas de ${mFiles.length} archivos.`;
+    if (doBlank) msg += skipped>0 ? ` Se eliminaron ${skipped} página${skipped!==1?'s':''} en blanco.` : ' No hay páginas en blanco.';
+    setStatus('mergeStatus','success',msg);
+  } catch(err) { setStatus('mergeStatus','error','⚠️ Error: '+err.message); }
+  btn.disabled=false; icon.className=''; icon.textContent='⬇'; text.textContent='UNIR Y DESCARGAR';
+  setTimeout(()=>prog.classList.remove('show'),800);
+}
+
+// ── SPLIT ────────────────────────────────────
+let splitFile=null, splitTotal=0, splitMode='ranges', rCount=0;
+const sDZ = document.getElementById('splitDropzone');
+const sFI = document.getElementById('splitFileInput');
+
+sDZ.addEventListener('dragover', e=>{e.preventDefault();sDZ.classList.add('over');});
+sDZ.addEventListener('dragleave', ()=>sDZ.classList.remove('over'));
+sDZ.addEventListener('drop', e=>{e.preventDefault();sDZ.classList.remove('over');loadSplit(e.dataTransfer.files[0]);});
+sDZ.addEventListener('click', e=>{if(e.target.tagName!=='STRONG') sFI.click();});
+sFI.addEventListener('change', ()=>{loadSplit(sFI.files[0]);sFI.value='';});
+
+async function loadSplit(file) {
+  if (!file||!file.name.toLowerCase().endsWith('.pdf')) return;
+  try {
+    const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true});
+    splitFile=file; splitTotal=pdf.getPageCount();
+    document.getElementById('splitFileName').textContent = file.name;
+    document.getElementById('splitPagesBadge').textContent = splitTotal+' págs.';
+    document.getElementById('splitFileInfo').classList.add('show');
+    document.getElementById('splitOptions').style.display='block';
+    initRanges(); buildGrid(); setStatus('splitStatus','','');
+  } catch(e) { setStatus('splitStatus','error','⚠️ No se pudo leer: '+e.message); }
+}
+
+function clearSplitFile() {
+  splitFile=null; splitTotal=0;
+  document.getElementById('splitFileInfo').classList.remove('show');
+  document.getElementById('splitOptions').style.display='none';
+  setStatus('splitStatus','','');
+}
+
+function setMode(m) {
+  splitMode=m;
+  document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.mode-card').forEach(c=>{ if(c.querySelector('input').value===m) c.classList.add('active'); });
+  document.getElementById('rangesUI').style.display = m==='ranges'?'block':'none';
+  document.getElementById('pagesUI').style.display  = m==='pages' ?'block':'none';
+}
+
+function initRanges() { document.getElementById('rangeBuilder').innerHTML=''; rCount=0; addRange(); }
+
+function addRange() {
+  rCount++;
+  const id=rCount;
+  const row=document.createElement('div');
+  row.className='range-row'; row.id='range-'+id;
+  row.innerHTML=`
+    <input type="number" min="1" max="${splitTotal}" placeholder="Desde" id="r${id}from" style="width:80px">
+    <span class="range-sep">—</span>
+    <input type="number" min="1" max="${splitTotal}" placeholder="Hasta" id="r${id}to" style="width:80px">
+    <input type="text" class="range-name" placeholder="Nombre del archivo (opcional)" id="r${id}name">
+    <button class="range-del" onclick="document.getElementById('range-${id}').remove()">✕</button>`;
+  document.getElementById('rangeBuilder').appendChild(row);
+}
+
+function buildGrid() {
+  const grid=document.getElementById('pagesGrid'); grid.innerHTML='';
+  for (let i=1;i<=splitTotal;i++) {
+    const c=document.createElement('div');
+    c.className='page-chip'; c.textContent=i; c.dataset.page=i;
+    c.onclick=()=>c.classList.toggle('selected');
+    grid.appendChild(c);
+  }
+}
+
+function toggleSelectAll() {
+  const chips=[...document.querySelectorAll('.page-chip')];
+  const all=chips.every(c=>c.classList.contains('selected'));
+  chips.forEach(c=>c.classList.toggle('selected',!all));
+}
+
+async function splitPDF() {
+  if (!splitFile) return;
+  const [btn,icon,text,prog,fill,lbl] = ['splitBtn','splitBtnIcon','splitBtnText','splitProgress','splitProgressFill','splitProgressLabel'].map(id=>document.getElementById(id));
+  btn.disabled=true; icon.className='spinning'; icon.textContent='◌'; text.textContent='PROCESANDO...';
+  prog.classList.add('show'); setStatus('splitStatus','','');
+
+  try {
+    const src = await PDFLib.PDFDocument.load(await splitFile.arrayBuffer(),{ignoreEncryption:true});
+    const base = splitFile.name.replace(/\.pdf$/i,'');
+
+    if (splitMode==='ranges') {
+      const rows=[...document.querySelectorAll('.range-row')];
+      if (!rows.length) { setStatus('splitStatus','error','⚠️ Agrega al menos un rango.'); btn.disabled=false; icon.className=''; icon.textContent='✂'; text.textContent='DIVIDIR Y DESCARGAR'; prog.classList.remove('show'); return; }
+      let done=0;
+      for (let ri=0;ri<rows.length;ri++) {
+        const id=rows[ri].id.replace('range-','');
+        const from=parseInt(document.getElementById('r'+id+'from').value);
+        const to  =parseInt(document.getElementById('r'+id+'to').value);
+        const nm  =document.getElementById('r'+id+'name').value.trim();
+        if (!from||!to||from>to||from<1||to>splitTotal) continue;
+        fill.style.width=Math.round((ri+1)/rows.length*90)+'%';
+        lbl.textContent=`Generando rango ${from}–${to}...`;
+        const d=await PDFLib.PDFDocument.create();
+        const idx=[]; for(let p=from;p<=to;p++) idx.push(p-1);
+        const pages=await d.copyPages(src,idx); pages.forEach(p=>d.addPage(p));
+        download(await d.save(), (nm||`${base}_pags_${from}-${to}`)+'.pdf');
+        done++; await new Promise(r=>setTimeout(r,400));
+      }
+      fill.style.width='100%';
+      setStatus('splitStatus','success',`✅ ${done} archivo${done!==1?'s':''} descargado${done!==1?'s':''}.`);
+
+    } else {
+      const sel=[...document.querySelectorAll('.page-chip.selected')].map(c=>parseInt(c.dataset.page)-1);
+      if (!sel.length) { setStatus('splitStatus','error','⚠️ Selecciona al menos una página.'); btn.disabled=false; icon.className=''; icon.textContent='✂'; text.textContent='DIVIDIR Y DESCARGAR'; prog.classList.remove('show'); return; }
+      fill.style.width='60%'; lbl.textContent=`Extrayendo ${sel.length} página${sel.length!==1?'s':''}...`;
+      const d=await PDFLib.PDFDocument.create();
+      const pages=await d.copyPages(src,sel); pages.forEach(p=>d.addPage(p));
+      fill.style.width='90%'; lbl.textContent='Generando archivo...';
+      const name=(document.getElementById('pagesOutputName').value.trim()||'paginas_extraidas').replace(/\.pdf$/i,'');
+      download(await d.save(), name+'.pdf');
+      fill.style.width='100%';
+      setStatus('splitStatus','success',`✅ PDF con ${sel.length} página${sel.length!==1?'s':''} descargado.`);
+    }
+  } catch(err) { setStatus('splitStatus','error','⚠️ Error: '+err.message); }
+  btn.disabled=false; icon.className=''; icon.textContent='✂'; text.textContent='DIVIDIR Y DESCARGAR';
+  setTimeout(()=>prog.classList.remove('show'),800);
+}
+
+// ── BURST (Separar por páginas) ──────────────
+let burstFile = null, burstTotal = 0, burstMode = 'prefix', burstNames = [];
+const bDZ = document.getElementById('burstDropzone');
+const bFI = document.getElementById('burstFileInput');
+const bTDZ = document.getElementById('burstTxtDropzone');
+const bTFI = document.getElementById('burstTxtInput');
+
+bDZ.addEventListener('dragover', e=>{e.preventDefault();bDZ.classList.add('over');});
+bDZ.addEventListener('dragleave', ()=>bDZ.classList.remove('over'));
+bDZ.addEventListener('drop', e=>{e.preventDefault();bDZ.classList.remove('over');loadBurst(e.dataTransfer.files[0]);});
+bDZ.addEventListener('click', e=>{if(e.target.tagName!=='STRONG') bFI.click();});
+bFI.addEventListener('change', ()=>{loadBurst(bFI.files[0]);bFI.value='';});
+
+bTDZ.addEventListener('dragover', e=>{e.preventDefault();bTDZ.classList.add('over');});
+bTDZ.addEventListener('dragleave', ()=>bTDZ.classList.remove('over'));
+bTDZ.addEventListener('drop', e=>{e.preventDefault();bTDZ.classList.remove('over');loadBurstTxt(e.dataTransfer.files[0]);});
+bTDZ.addEventListener('click', e=>{if(e.target.tagName!=='STRONG') bTFI.click();});
+bTFI.addEventListener('change', ()=>{loadBurstTxt(bTFI.files[0]);bTFI.value='';});
+
+async function loadBurst(file) {
+  if (!file||!file.name.toLowerCase().endsWith('.pdf')) return;
+  try {
+    const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true});
+    burstFile = file; burstTotal = pdf.getPageCount();
+    document.getElementById('burstFileName').textContent = file.name;
+    document.getElementById('burstPagesBadge').textContent = burstTotal+' págs.';
+    document.getElementById('burstFileInfo').classList.add('show');
+    document.getElementById('burstOptions').style.display = 'block';
+    updateBurstPreview();
+    document.getElementById('burstNote').style.display = burstTotal > 5 ? 'block' : 'none';
+    setStatus('burstStatus','','');
+  } catch(e) { setStatus('burstStatus','error','⚠️ No se pudo leer: '+e.message); }
+}
+
+function clearBurstFile() {
+  burstFile = null; burstTotal = 0;
+  document.getElementById('burstFileInfo').classList.remove('show');
+  document.getElementById('burstOptions').style.display = 'none';
+  setStatus('burstStatus','','');
+}
+
+function setBurstMode(m) {
+  burstMode = m;
+  document.querySelectorAll('#tab-burst .mode-card').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('#tab-burst .mode-card').forEach(c=>{ if(c.querySelector('input').value===m) c.classList.add('active'); });
+  document.getElementById('burstPrefixUI').style.display = m==='prefix' ? 'block' : 'none';
+  document.getElementById('burstTxtUI').style.display    = m==='txt'    ? 'block' : 'none';
+  updateBurstPreview();
+}
+
+async function loadBurstTxt(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    burstNames = text.split('\n')
+      .map(l => l.trim().replace(/\.pdf$/i,''))
+      .filter(l => l.length > 0);
+    document.getElementById('burstTxtFileName').textContent = file.name + ' — ' + burstNames.length + ' nombres';
+    document.getElementById('burstTxtLoaded').style.display = 'block';
+    document.getElementById('burstTxtDropzone').style.display = 'none';
+    renderBurstNameList();
+    updateBurstPreview();
+  } catch(e) { setStatus('burstStatus','error','⚠️ No se pudo leer el TXT: '+e.message); }
+}
+
+function clearBurstTxt() {
+  burstNames = [];
+  document.getElementById('burstTxtLoaded').style.display = 'none';
+  document.getElementById('burstTxtDropzone').style.display = 'block';
+  document.getElementById('burstNameList').innerHTML = '';
+  setStatus('burstTxtWarning','','');
+  updateBurstPreview();
+}
+
+function renderBurstNameList() {
+  const list = document.getElementById('burstNameList');
+  const total = burstTotal || 0;
+  const warn = document.getElementById('burstTxtWarning');
+
+  list.innerHTML = burstNames.map((n,i) => {
+    const beyond = total > 0 && i >= total;
+    return `<div class="burst-name-item${beyond?' warn':''}">
+      <span class="burst-name-num">${i+1}</span>
+      <span class="burst-name-val">${beyond ? '(sin página correspondiente)' : n || '(vacío)'}</span>
+      <span class="burst-name-ext">.pdf</span>
+    </div>`;
+  }).join('');
+
+  // Warnings
+  warn.className = 'status';
+  if (total > 0 && burstNames.length < total) {
+    warn.classList.add('show','error');
+    warn.textContent = `⚠️ El TXT tiene ${burstNames.length} nombre${burstNames.length!==1?'s':''} pero el PDF tiene ${total} páginas. Las páginas sin nombre usarán prefijo numérico.`;
+  } else if (total > 0 && burstNames.length > total) {
+    warn.classList.add('show','error');
+    warn.textContent = `⚠️ El TXT tiene ${burstNames.length} nombre${burstNames.length!==1?'s':''} pero el PDF solo tiene ${total} páginas. Los nombres sobrantes se ignorarán.`;
+  } else {
+    warn.style.display = 'none';
+  }
+}
+
+function updateBurstPreview() {
+  if (!burstTotal) return;
+  const count = burstTotal;
+  document.getElementById('burstPreviewCount').textContent = count+' archivo'+(count!==1?'s':'')+' PDF';
+}
+
+function getBurstFilename(i, total) {
+  if (burstMode === 'txt' && burstNames.length > 0) {
+    const name = burstNames[i];
+    if (name && name.trim()) return name.trim().replace(/\.pdf$/i,'') + '.pdf';
+    // fallback if name is empty or missing
+    const pad = String(total).length;
+    return 'pagina_' + String(i+1).padStart(pad,'0') + '.pdf';
+  }
+  const prefix = (document.getElementById('burstPrefix').value.trim() || 'pagina').replace(/\.pdf$/i,'');
+  const pad = String(total).length;
+  return prefix + '_' + String(i+1).padStart(pad,'0') + '.pdf';
+}
+
+async function burstPDF() {
+  if (!burstFile) return;
+  if (burstMode === 'txt' && burstNames.length === 0) {
+    setStatus('burstStatus','error','⚠️ Carga un archivo .txt con los nombres primero.');
+    return;
+  }
+  const [btn,icon,text,prog,fill,lbl] = ['burstBtn','burstBtnIcon','burstBtnText','burstProgress','burstProgressFill','burstProgressLabel'].map(id=>document.getElementById(id));
+  btn.disabled = true; icon.className='spinning'; icon.textContent='◌'; text.textContent='PROCESANDO...';
+  prog.classList.add('show'); setStatus('burstStatus','','');
+
+  try {
+    const src = await PDFLib.PDFDocument.load(await burstFile.arrayBuffer(),{ignoreEncryption:true});
+    const total = src.getPageCount();
+
+    for (let i = 0; i < total; i++) {
+      fill.style.width = Math.round((i+1)/total*95)+'%';
+      const fname = getBurstFilename(i, total);
+      lbl.textContent = `Generando ${i+1}/${total}: ${fname}`;
+      const d = await PDFLib.PDFDocument.create();
+      const [page] = await d.copyPages(src, [i]);
+      d.addPage(page);
+      download(await d.save(), fname);
+      await new Promise(r => setTimeout(r, 350));
+    }
+
+    fill.style.width = '100%';
+    setStatus('burstStatus','success',`✅ ${total} archivo${total!==1?'s':''} PDF descargado${total!==1?'s':''}.`);
+  } catch(err) { setStatus('burstStatus','error','⚠️ Error: '+err.message); }
+
+  btn.disabled = false; icon.className=''; icon.textContent='📂'; text.textContent='SEPARAR Y DESCARGAR TODO';
+  setTimeout(()=>prog.classList.remove('show'),800);
+}
+
+// ── IMAGES TO PDF ──────────────────────────
+let imgFiles = [], imgDragSrc = null, imgPageSize = 'fit';
+
+const imgDZ = document.getElementById('imgDropzone');
+const imgFI = document.getElementById('imgFileInput');
+const ACCEPTED = ['image/jpeg','image/png','image/webp','image/gif','image/bmp','image/tiff'];
+
+imgDZ.addEventListener('dragover', e=>{e.preventDefault();imgDZ.classList.add('over');});
+imgDZ.addEventListener('dragleave', ()=>imgDZ.classList.remove('over'));
+imgDZ.addEventListener('drop', e=>{e.preventDefault();imgDZ.classList.remove('over');addImgFiles([...e.dataTransfer.files]);});
+imgDZ.addEventListener('click', e=>{if(e.target.tagName!=='STRONG') imgFI.click();});
+imgFI.addEventListener('change', ()=>{addImgFiles([...imgFI.files]);imgFI.value='';});
+
+function addImgFiles(files) {
+  const valid = files.filter(f => ACCEPTED.includes(f.type) || f.name.match(/\.(jpe?g|png|webp|gif|bmp|tiff?)$/i));
+  valid.forEach(f => { if (!imgFiles.find(x=>x.name===f.name&&x.size===f.size)) imgFiles.push(f); });
+  renderImgGrid();
+}
+
+function renderImgGrid() {
+  const grid = document.getElementById('imgGrid');
+  const bar  = document.getElementById('imgCountBar');
+  const opts = document.getElementById('imgOptions');
+  if (!imgFiles.length) { grid.innerHTML=''; bar.style.display='none'; opts.style.display='none'; return; }
+  bar.style.display='flex'; opts.style.display='block';
+  const totalBytes = imgFiles.reduce((a,f)=>a+f.size,0);
+  document.getElementById('imgCountLabel').textContent = `${imgFiles.length} imagen${imgFiles.length!==1?'es':''} · ${fmt(totalBytes)}`;
+  grid.innerHTML = imgFiles.map((f,i)=>{
+    const url = URL.createObjectURL(f);
+    return `<div class="img-card" id="icard-${i}" draggable="true"
+      ondragstart="iDragStart(event,${i})" ondragover="iDragOver(event,${i})" ondrop="iDrop(event,${i})" ondragend="iDragEnd()">
+      <img src="${url}" alt="${f.name}" onload="URL.revokeObjectURL(this.src)">
+      <div class="img-card-overlay">
+        <div class="img-card-name">${f.name}</div>
+        <div class="img-card-size">${fmt(f.size)}</div>
+      </div>
+      <span class="img-card-handle">⠿</span>
+      <button class="img-card-del" onclick="removeImg(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function removeImg(i) { imgFiles.splice(i,1); renderImgGrid(); setStatus('imgStatus','',''); }
+
+function iDragStart(e,i) { imgDragSrc=i; document.getElementById('icard-'+i).classList.add('img-dragging'); }
+function iDragOver(e,i) {
+  e.preventDefault();
+  document.querySelectorAll('.img-card').forEach(c=>c.classList.remove('img-drag-over'));
+  if (i!==imgDragSrc) document.getElementById('icard-'+i)?.classList.add('img-drag-over');
+}
+function iDrop(e,i) {
+  e.preventDefault();
+  if (imgDragSrc===null||imgDragSrc===i) return;
+  const moved=imgFiles.splice(imgDragSrc,1)[0]; imgFiles.splice(i,0,moved); renderImgGrid();
+}
+function iDragEnd() { document.querySelectorAll('.img-card').forEach(c=>c.classList.remove('img-dragging','img-drag-over')); imgDragSrc=null; }
+
+function setSize(el) {
+  document.querySelectorAll('.size-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active'); imgPageSize=el.dataset.size;
+}
+
+const PAGE_SIZES = { A4:[595.28,841.89], Letter:[612,792], A3:[841.89,1190.55], square:[595.28,595.28] };
+
+async function imagesToPDF() {
+  if (!imgFiles.length) return;
+  const [btn,icon,text,prog,fill,lbl] = ['imgBtn','imgBtnIcon','imgBtnText','imgProgress','imgProgressFill','imgProgressLabel'].map(id=>document.getElementById(id));
+  btn.disabled=true; icon.className='spinning'; icon.textContent='◌'; text.textContent='PROCESANDO...';
+  prog.classList.add('show'); setStatus('imgStatus','','');
+  try {
+    const pdf = await PDFLib.PDFDocument.create();
+    for (let i=0;i<imgFiles.length;i++) {
+      fill.style.width = Math.round(i/imgFiles.length*90)+'%';
+      lbl.textContent = `Procesando ${i+1}/${imgFiles.length}: ${imgFiles[i].name}`;
+      const buf=await imgFiles[i].arrayBuffer();
+      const isJpg=imgFiles[i].type==='image/jpeg'||imgFiles[i].name.match(/\.jpe?g$/i);
+      const isPng=imgFiles[i].type==='image/png' ||imgFiles[i].name.match(/\.png$/i);
+      let emb;
+      if (isJpg) { try{emb=await pdf.embedJpg(buf);}catch{emb=await embedViaCanvas(pdf,imgFiles[i]);} }
+      else if(isPng){try{emb=await pdf.embedPng(buf);}catch{emb=await embedViaCanvas(pdf,imgFiles[i]);}}
+      else { emb=await embedViaCanvas(pdf,imgFiles[i]); }
+      let pW,pH;
+      if (imgPageSize==='fit'){pW=emb.width;pH=emb.height;}
+      else{const[pw,ph]=PAGE_SIZES[imgPageSize];pW=emb.width>emb.height?ph:pw;pH=emb.width>emb.height?pw:ph;}
+      const page=pdf.addPage([pW,pH]);
+      const pad=imgPageSize==='fit'?0:24;
+      const sc=Math.min((pW-pad*2)/emb.width,(pH-pad*2)/emb.height);
+      const dW=emb.width*sc,dH=emb.height*sc;
+      page.drawImage(emb,{x:(pW-dW)/2,y:(pH-dH)/2,width:dW,height:dH});
+    }
+    fill.style.width='95%'; lbl.textContent='Generando PDF...';
+    const name=(document.getElementById('imgOutputName').value.trim()||'imagenes_a_pdf').replace(/\.pdf$/i,'');
+    download(await pdf.save(), name+'.pdf');
+    fill.style.width='100%';
+    setStatus('imgStatus','success',`✅ PDF con ${imgFiles.length} imagen${imgFiles.length!==1?'es':''} generado.`);
+  } catch(err){setStatus('imgStatus','error','⚠️ Error: '+err.message);}
+  btn.disabled=false; icon.className=''; icon.textContent='⬇'; text.textContent='CONVERTIR Y DESCARGAR';
+  setTimeout(()=>prog.classList.remove('show'),800);
+}
+
+async function embedViaCanvas(pdf, file) {
+  return new Promise((res,rej)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=async()=>{
+      URL.revokeObjectURL(url);
+      const c=document.createElement('canvas');
+      c.width=img.naturalWidth; c.height=img.naturalHeight;
+      c.getContext('2d').drawImage(img,0,0);
+      c.toBlob(async blob=>{try{res(await pdf.embedPng(await blob.arrayBuffer()));}catch(e){rej(e);}}, 'image/png');
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('No se pudo cargar la imagen'));};
+    img.src=url;
+  });
+}
+
+// ── PDF CONVERT ────────────────────────────
+let convFile = null, convFmt = 'word', convImgFmt = 'png';
+
+const convDZ = document.getElementById('convDropzone');
+const convFI = document.getElementById('convFileInput');
+
+convDZ.addEventListener('dragover', e=>{e.preventDefault();convDZ.classList.add('over');});
+convDZ.addEventListener('dragleave', ()=>convDZ.classList.remove('over'));
+convDZ.addEventListener('drop', e=>{e.preventDefault();convDZ.classList.remove('over');if(e.dataTransfer.files[0]) loadConvFile(e.dataTransfer.files[0]);});
+convDZ.addEventListener('click', e=>{if(e.target.tagName!=='STRONG') convFI.click();});
+convFI.addEventListener('change', ()=>{if(convFI.files[0]) loadConvFile(convFI.files[0]); convFI.value='';});
+
+async function loadConvFile(file) {
+  convFile = file;
+  const arr = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: arr}).promise;
+  const pages = pdf.numPages;
+  document.getElementById('convFileName').textContent = file.name;
+  document.getElementById('convPagesBadge').textContent = pages + (pages===1?' página':' páginas');
+  document.getElementById('convFileInfo').classList.add('show');
+  document.getElementById('convDropzone').style.display = 'none';
+  document.getElementById('convOptions').style.display = 'block';
+  document.getElementById('convOutputName').value = file.name.replace(/\.pdf$/i,'');
+  setStatus('convStatus','','');
+}
+
+function clearConvFile() {
+  convFile = null;
+  document.getElementById('convFileInfo').classList.remove('show');
+  document.getElementById('convDropzone').style.display = '';
+  document.getElementById('convOptions').style.display = 'none';
+  setStatus('convStatus','','');
+}
+
+function setConvFmt(fmt, el) {
+  convFmt = fmt;
+  document.querySelectorAll('.fmt-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('convWordOpts').style.display  = fmt==='word'  ? 'block' : 'none';
+  document.getElementById('convExcelOpts').style.display = fmt==='excel' ? 'block' : 'none';
+  document.getElementById('convImageOpts').style.display = fmt==='image' ? 'block' : 'none';
+  const extMap = {word:'.docx', excel:'.xlsx', image: convImgFmt==='jpg' ? '.jpg':'.png'};
+  document.getElementById('convOutputExt').textContent = extMap[fmt];
+}
+
+function setImgOutFmt(fmt, el) {
+  convImgFmt = fmt;
+  document.querySelectorAll('#convImageOpts .mode-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  if (convFmt==='image') document.getElementById('convOutputExt').textContent = '.'+fmt;
+}
+
+// Extract text pages from PDF
+async function extractPDFPages(file) {
+  const arr = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: arr}).promise;
+  const pages = [];
+  for (let i=1; i<=pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    // Group items into lines by approximate Y position
+    const lines = {};
+    tc.items.forEach(item => {
+      const y = Math.round(item.transform[5]);
+      if (!lines[y]) lines[y] = [];
+      lines[y].push(item.str);
+    });
+    const sortedY = Object.keys(lines).map(Number).sort((a,b)=>b-a);
+    const text = sortedY.map(y => lines[y].join(' ')).join('\n');
+    pages.push({ text, pageNum: i });
+  }
+  return pages;
+}
+
+// Try to detect table-like lines (cells separated by 2+ spaces or tabs)
+function detectTables(text) {
+  const lines = text.split('\n');
+  const tableRows = [];
+  const plainParagraphs = [];
+  let inTable = false;
+
+  lines.forEach(line => {
+    const cells = line.split(/\s{2,}|\t/).map(s=>s.trim()).filter(s=>s);
+    if (cells.length >= 2) {
+      tableRows.push(cells);
+      inTable = true;
+    } else {
+      if (inTable && tableRows.length > 0) {
+        plainParagraphs.push({type:'table', rows: [...tableRows]});
+        tableRows.length = 0;
+        inTable = false;
+      }
+      if (line.trim()) plainParagraphs.push({type:'para', text: line.trim()});
+    }
+  });
+  if (tableRows.length > 0) plainParagraphs.push({type:'table', rows: [...tableRows]});
+  return plainParagraphs;
+}
+
+async function convertPDF() {
+  if (!convFile) return;
+  const [btn,icon,text,prog,fill,lbl] = ['convBtn','convBtnIcon','convBtnText','convProgress','convProgressFill','convProgressLabel'].map(id=>document.getElementById(id));
+  btn.disabled=true; icon.className='spinning'; icon.textContent='◌'; text.textContent='PROCESANDO...';
+  prog.classList.add('show'); setStatus('convStatus','','');
+  const name = (document.getElementById('convOutputName').value.trim() || 'documento_convertido');
+
+  try {
+    if (convFmt === 'image') {
+      await convertToImages(name, fill, lbl);
+    } else if (convFmt === 'word') {
+      await convertToWord(name, fill, lbl);
+    } else {
+      await convertToExcel(name, fill, lbl);
+    }
+    fill.style.width='100%';
+    setStatus('convStatus','success','✅ Conversión completada. Archivo descargado.');
+  } catch(err) {
+    setStatus('convStatus','error','⚠️ Error: '+err.message);
+    console.error(err);
+  }
+  btn.disabled=false; icon.className=''; icon.textContent='🔄'; text.textContent='CONVERTIR Y DESCARGAR';
+  setTimeout(()=>prog.classList.remove('show'),800);
+}
+
+// ── Convert to PNG/JPG ────────────────────────
+async function convertToImages(name, fill, lbl) {
+  const arr = await convFile.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: arr}).promise;
+  const total = pdf.numPages;
+  const dpi = parseInt(document.getElementById('convDPI').value) || 150;
+  const scale = dpi / 72;
+  const fmt = convImgFmt;
+  const mime = fmt==='jpg' ? 'image/jpeg' : 'image/png';
+  const quality = fmt==='jpg' ? 0.92 : undefined;
+
+  if (total === 1) {
+    // Single page — direct download
+    lbl.textContent = 'Renderizando página 1...';
+    fill.style.width = '50%';
+    const page = await pdf.getPage(1);
+    const vp = page.getViewport({scale});
+    const canvas = document.createElement('canvas');
+    canvas.width = vp.width; canvas.height = vp.height;
+    await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download=name+'.'+fmt; a.click();
+      URL.revokeObjectURL(url);
+    }, mime, quality);
+    fill.style.width='95%';
+    lbl.textContent = 'Generando archivo...';
+  } else {
+    // Multiple pages — ZIP using JSZip
+    if (typeof JSZip === 'undefined') throw new Error('JSZip no disponible. Recarga la página.');
+    const zip = new JSZip();
+    const pad = String(total).length;
+    for (let i=1; i<=total; i++) {
+      fill.style.width = Math.round(i/total*90)+'%';
+      lbl.textContent = `Renderizando página ${i}/${total}...`;
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({scale});
+      const canvas = document.createElement('canvas');
+      canvas.width = vp.width; canvas.height = vp.height;
+      await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
+      const blob = await new Promise(res => canvas.toBlob(res, mime, quality));
+      const buf = await blob.arrayBuffer();
+      zip.file(`pagina_${String(i).padStart(pad,'0')}.${fmt}`, buf);
+    }
+    lbl.textContent = 'Comprimiendo ZIP...';
+    fill.style.width='95%';
+    const zipBlob = await zip.generateAsync({type:'blob', compression:'DEFLATE'});
+    const url = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a'); a.href=url; a.download=name+'_imagenes.zip'; a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ── Convert to Word (.docx) ────────────────────────
+async function convertToWord(name, fill, lbl) {
+  lbl.textContent = 'Extrayendo texto del PDF...';
+  fill.style.width='20%';
+  const pages = await extractPDFPages(convFile);
+  const detectTbls = document.getElementById('convWordTables').checked;
+  fill.style.width='50%';
+  lbl.textContent = 'Construyendo documento Word...';
+
+  // Build plain DOCX using a minimal approach with raw XML
+  const children = [];
+  const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+  pages.forEach((pg, pi) => {
+    if (pi > 0) {
+      // Page break
+      children.push({type:'pageBreak'});
+    }
+    // Page header
+    children.push({type:'heading', text:`Página ${pg.pageNum}`});
+
+    const blocks = detectTbls ? detectTables(pg.text) : pg.text.split('\n').map(l=>({type:'para',text:l}));
+
+    blocks.forEach(block => {
+      if (block.type === 'table') {
+        children.push({type:'table', rows: block.rows});
+      } else {
+        if (block.text && block.text.trim()) {
+          children.push({type:'para', text: block.text});
+        }
+      }
+    });
+  });
+
+  // Build DOCX XML manually
+  const docXml = buildDocxXML(children);
+  const docxBlob = await buildDocxBlob(docXml);
+  fill.style.width='95%';
+  lbl.textContent = 'Descargando...';
+  download(new Uint8Array(await docxBlob.arrayBuffer()), name+'.docx');
+}
+
+function escXml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+
+function buildDocxXML(children) {
+  const paras = children.map(c => {
+    if (c.type === 'pageBreak') {
+      return `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
+    }
+    if (c.type === 'heading') {
+      return `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t xml:space="preserve">${escXml(c.text)}</w:t></w:r></w:p>`;
+    }
+    if (c.type === 'table') {
+      const rows = c.rows.map(row => {
+        const cells = row.map(cell =>
+          `<w:tc><w:tcPr><w:tcBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="AAAAAA"/><w:left w:val="single" w:sz="4" w:space="0" w:color="AAAAAA"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="AAAAAA"/><w:right w:val="single" w:sz="4" w:space="0" w:color="AAAAAA"/></w:tcBorders></w:tcPr><w:p><w:r><w:t xml:space="preserve">${escXml(cell)}</w:t></w:r></w:p></w:tc>`
+        ).join('');
+        return `<w:tr>${cells}</w:tr>`;
+      }).join('');
+      return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:insideH w:val="single" w:sz="4" w:space="0" w:color="CCCCCC"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="CCCCCC"/></w:tblBorders></w:tblPr><w:tblGrid/>${rows}</w:tbl>`;
+    }
+    // plain paragraph
+    return `<w:p><w:r><w:t xml:space="preserve">${escXml(c.text)}</w:t></w:r></w:p>`;
+  }).join('');
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mo="http://schemas.microsoft.com/office/mac/office/2008/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:mv="urn:schemas-microsoft-com:mac:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" mc:Ignorable="w14 wp14">
+<w:body>${paras}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+}
+
+async function buildDocxBlob(documentXml) {
+  if (typeof JSZip === 'undefined') throw new Error('JSZip no disponible');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>`);
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/document.xml', documentXml);
+  zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/></Relationships>`);
+  zip.file('word/settings.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="720"/></w:settings>`);
+  return await zip.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+// ── Convert to Excel (.xlsx) ────────────────────────
+async function convertToExcel(name, fill, lbl) {
+  lbl.textContent = 'Extrayendo texto del PDF...';
+  fill.style.width='20%';
+  const pages = await extractPDFPages(convFile);
+  fill.style.width='60%';
+  lbl.textContent = 'Construyendo hoja de cálculo...';
+  const withHeaders = document.getElementById('convExcelHeaders').checked;
+
+  const wb = XLSX.utils.book_new();
+
+  pages.forEach((pg, pi) => {
+    const blocks = detectTables(pg.text);
+    const allRows = [];
+
+    blocks.forEach(block => {
+      if (block.type === 'table') {
+        block.rows.forEach(r => allRows.push(r));
+        allRows.push([]); // separator
+      } else if (block.text && block.text.trim()) {
+        allRows.push([block.text]);
+      }
+    });
+
+    if (allRows.length === 0) {
+      allRows.push([pg.text || '(sin texto)']);
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(allRows);
+
+    // Auto-width columns
+    const colWidths = [];
+    allRows.forEach(row => {
+      row.forEach((cell, ci) => {
+        const len = String(cell||'').length;
+        if (!colWidths[ci] || colWidths[ci] < len) colWidths[ci] = len;
+      });
+    });
+    ws['!cols'] = colWidths.map(w => ({wch: Math.min(w+2, 60)}));
+
+    XLSX.utils.book_append_sheet(wb, ws, `Página ${pg.pageNum}`);
+  });
+
+  fill.style.width='90%';
+  lbl.textContent = 'Descargando...';
+  XLSX.writeFile(wb, name+'.xlsx');
+}
+
+
+// ── PDF COMPRESS ───────────────────────────
+let compFile = null, compLevel = 'medium';
+
+const compDZ = document.getElementById('compDropzone');
+const compFI = document.getElementById('compFileInput');
+
+compDZ.addEventListener('dragover', e=>{e.preventDefault();compDZ.classList.add('over');});
+compDZ.addEventListener('dragleave', ()=>compDZ.classList.remove('over'));
+compDZ.addEventListener('drop', e=>{e.preventDefault();compDZ.classList.remove('over');if(e.dataTransfer.files[0]) loadCompFile(e.dataTransfer.files[0]);});
+compDZ.addEventListener('click', e=>{if(e.target.tagName!=='STRONG') compFI.click();});
+compFI.addEventListener('change', ()=>{if(compFI.files[0]) loadCompFile(compFI.files[0]); compFI.value='';});
+
+async function loadCompFile(file) {
+  compFile = file;
+  const arr = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: arr}).promise;
+  const pages = pdf.numPages;
+  document.getElementById('compFileName').textContent = file.name;
+  document.getElementById('compPagesBadge').textContent = pages + (pages===1?' página':' páginas');
+  document.getElementById('compFileInfo').classList.add('show');
+  document.getElementById('compDropzone').style.display = 'none';
+  document.getElementById('compOptions').style.display = 'block';
+  document.getElementById('compOutputName').value = file.name.replace(/\.pdf$/i,'') + '_comprimido';
+  document.getElementById('compSavingBar').classList.remove('show');
+  setStatus('compStatus','','');
+}
+
+function clearCompFile() {
+  compFile = null;
+  document.getElementById('compFileInfo').classList.remove('show');
+  document.getElementById('compDropzone').style.display = '';
+  document.getElementById('compOptions').style.display = 'none';
+  document.getElementById('compSavingBar').classList.remove('show');
+  setStatus('compStatus','','');
+}
+
+function setCompLevel(level, el) {
+  compLevel = level;
+  document.querySelectorAll('.level-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function fmtBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(2) + ' MB';
+}
+
+async function compressPDF() {
+  if (!compFile) return;
+  const [btn,icon,text,prog,fill,lbl] = ['compBtn','compBtnIcon','compBtnText','compProgress','compProgressFill','compProgressLabel'].map(id=>document.getElementById(id));
+  btn.disabled=true; icon.className='spinning'; icon.textContent='◌'; text.textContent='PROCESANDO...';
+  prog.classList.add('show'); setStatus('compStatus','','');
+  document.getElementById('compSavingBar').classList.remove('show');
+
+  try {
+    lbl.textContent = 'Cargando PDF...';
+    fill.style.width = '15%';
+
+    const origBytes = compFile.size;
+    const arr = await compFile.arrayBuffer();
+
+    // Load with pdf-lib
+    const pdfDoc = await PDFLib.PDFDocument.load(arr, { ignoreEncryption: true });
+
+    fill.style.width = '30%';
+    lbl.textContent = 'Aplicando compresión...';
+
+    // Remove metadata if requested
+    if (document.getElementById('compRemoveMeta').checked) {
+      pdfDoc.setTitle('');
+      pdfDoc.setAuthor('');
+      pdfDoc.setSubject('');
+      pdfDoc.setKeywords([]);
+      pdfDoc.setProducer('');
+      pdfDoc.setCreator('');
+    }
+
+    // Remove annotations if requested
+    if (document.getElementById('compRemoveAnnot').checked) {
+      const pages = pdfDoc.getPages();
+      pages.forEach(page => {
+        try {
+          const annots = page.node.get(PDFLib.PDFName.of('Annots'));
+          if (annots) page.node.delete(PDFLib.PDFName.of('Annots'));
+        } catch(e) {}
+      });
+    }
+
+    fill.style.width = '50%';
+    lbl.textContent = 'Recomprimiendo imágenes...';
+
+    // Re-compress embedded images via canvas based on level
+    const qualityMap = { low: 0.85, medium: 0.65, high: 0.40 };
+    const scaleMap   = { low: 1.0,  medium: 0.85, high: 0.65 };
+    const imgQuality = qualityMap[compLevel];
+    const imgScale   = scaleMap[compLevel];
+
+    // Re-render each page to canvas and re-embed as JPEG (lossy compression)
+    // This is the most effective approach for image-heavy PDFs
+    const pdfjsArr = arr.slice(0);
+    const pdfjsPdf = await pdfjsLib.getDocument({data: pdfjsArr}).promise;
+    const pageCount = pdfjsPdf.numPages;
+
+    // For high compression: re-render all pages as compressed JPEG and rebuild PDF
+    if (compLevel === 'high' || compLevel === 'medium') {
+      const newDoc = await PDFLib.PDFDocument.create();
+
+      if (document.getElementById('compRemoveMeta').checked) {
+        newDoc.setTitle(''); newDoc.setAuthor(''); newDoc.setSubject('');
+        newDoc.setKeywords([]); newDoc.setProducer(''); newDoc.setCreator('');
+      }
+
+      const dpiScale = compLevel === 'high' ? 1.2 : 1.5; // render scale
+
+      for (let i = 1; i <= pageCount; i++) {
+        fill.style.width = Math.round(50 + (i/pageCount)*40) + '%';
+        lbl.textContent = `Comprimiendo página ${i}/${pageCount}...`;
+
+        const page = await pdfjsPdf.getPage(i);
+        const vp = page.getViewport({scale: dpiScale});
+
+        const canvas = document.createElement('canvas');
+        canvas.width  = Math.round(vp.width  * imgScale);
+        canvas.height = Math.round(vp.height * imgScale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const renderVP = page.getViewport({scale: dpiScale * imgScale});
+        await page.render({canvasContext: ctx, viewport: renderVP}).promise;
+
+        // Convert to JPEG blob
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', imgQuality));
+        const imgBuf = await blob.arrayBuffer();
+        const embImg = await newDoc.embedJpg(imgBuf);
+
+        const newPage = newDoc.addPage([vp.width, vp.height]);
+        newPage.drawImage(embImg, {x:0, y:0, width: vp.width, height: vp.height});
+      }
+
+      fill.style.width = '92%';
+      lbl.textContent = 'Guardando PDF comprimido...';
+
+      const compressedBytes = await newDoc.save({ useObjectStreams: true, addDefaultPage: false });
+      const name = (document.getElementById('compOutputName').value.trim() || 'documento_comprimido');
+      download(compressedBytes, name + '.pdf');
+
+      const newSize = compressedBytes.length;
+      const saving = origBytes > 0 ? Math.round((1 - newSize/origBytes)*100) : 0;
+      document.getElementById('compOrigSize').textContent = fmtBytes(origBytes);
+      document.getElementById('compNewSize').textContent  = fmtBytes(newSize);
+      document.getElementById('compSaving').textContent   = saving > 0 ? '-'+saving+'%' : 'sin cambio';
+      document.getElementById('compSavingBar').classList.add('show');
+
+      fill.style.width = '100%';
+      const msg = saving > 0
+        ? `✅ Compresión completada. Reducción: ${saving}% (${fmtBytes(origBytes)} → ${fmtBytes(newSize)})`
+        : `⚠️ El PDF ya estaba optimizado. Tamaño similar al original.`;
+      setStatus('compStatus', saving > 0 ? 'success' : 'error', msg);
+
+    } else {
+      // Low: just save with object streams (no re-render, minimal loss)
+      fill.style.width = '80%';
+      lbl.textContent = 'Guardando PDF optimizado...';
+
+      const compressedBytes = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false });
+      const name = (document.getElementById('compOutputName').value.trim() || 'documento_comprimido');
+      download(compressedBytes, name + '.pdf');
+
+      const newSize = compressedBytes.length;
+      const saving = origBytes > 0 ? Math.round((1 - newSize/origBytes)*100) : 0;
+      document.getElementById('compOrigSize').textContent = fmtBytes(origBytes);
+      document.getElementById('compNewSize').textContent  = fmtBytes(newSize);
+      document.getElementById('compSaving').textContent   = saving > 0 ? '-'+saving+'%' : 'sin cambio';
+      document.getElementById('compSavingBar').classList.add('show');
+
+      fill.style.width = '100%';
+      const msg = saving > 0
+        ? `✅ Optimización completada. Reducción: ${saving}% (${fmtBytes(origBytes)} → ${fmtBytes(newSize)})`
+        : `⚠️ El PDF ya estaba optimizado. Tamaño similar al original.`;
+      setStatus('compStatus', saving > 0 ? 'success' : 'error', msg);
+    }
+
+  } catch(err) {
+    setStatus('compStatus','error','⚠️ Error: '+err.message);
+    console.error(err);
+  }
+
+  btn.disabled=false; icon.className=''; icon.textContent='⚡'; text.textContent='COMPRIMIR Y DESCARGAR';
+  setTimeout(()=>prog.classList.remove('show'), 800);
+}
+
+</script>
+</body>
+</html>
